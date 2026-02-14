@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Thermodynamic Cycle Analyzer</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .app { min-height: 100vh; }
+        .header {
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            padding: 2rem;
+            text-align: center;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+        }
+        .header h1 { 
+            color: #2c3e50; 
+            font-size: 2.2rem; 
+            margin-bottom: 0.5rem;
+        }
+        .header p { 
+            color: #7f8c8d; 
+            font-size: 1.1rem;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .tabs {
+            display: flex;
+            background: white;
+            border-radius: 15px;
+            padding: 0.5rem;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        .tab {
+            flex: 1;
+            min-width: 180px;
+            padding: 1rem 1rem;
+            border: none;
+            background: transparent;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            color: #64748b;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+        .module-container {
+            background: white;
+            border-radius: 20px;
+            padding: 2.5rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            min-height: 600px;
+        }
+        .module h2 {
+            color: #2c3e50;
+            margin-bottom: 2rem;
+            font-size: 1.8rem;
+        }
+        .input-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+        .input-group label {
+            margin-bottom: 0.5rem;
+            color: #4a5568;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+        .input-group input {
+            padding: 0.75rem 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .calculate-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 1rem 3rem;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 2rem;
+        }
+        .calculate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+        .results {
+            background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+            padding: 2rem;
+            border-radius: 15px;
+            border-left: 5px solid #667eea;
+            margin-top: 1rem;
+        }
+        .results h3 {
+            color: #2d3748;
+            margin-bottom: 1.5rem;
+            font-size: 1.3rem;
+        }
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .result-item {
+            background: white;
+            padding: 1rem 1.5rem;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            font-size: 1rem;
+        }
+        .formula {
+            background: rgba(102, 126, 234, 0.1);
+            padding: 1rem;
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 0.95rem;
+            color: #4a5568;
+            margin-top: 1rem;
+        }
+        .error {
+            background: #fed7d7;
+            color: #c53030;
+            padding: 1rem;
+            border-radius: 10px;
+            border-left: 5px solid #e53e3e;
+            margin-top: 1rem;
+        }
+        .layer-inputs {
+            background: #f7fafc;
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin: 1rem 0;
+        }
+        @media (max-width: 768px) {
+            .tabs { flex-direction: column; }
+            .input-grid { grid-template-columns: 1fr; }
+            .container { padding: 0 1rem; }
+            .header h1 { font-size: 1.8rem; }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useCallback } = React;
+
+        // Calculation Functions
+        const calculateOtto = (inputs) => {
+            const { r, gamma, T1, Qin } = inputs;
+            if (r <= 1 || gamma <= 1 || T1 <= 0 || Qin <= 0) {
+                throw new Error('Invalid inputs: r>1, γ>1, T1>0, Qin>0');
+            }
+            const efficiency = (1 - Math.pow(1/r, gamma - 1)) * 100;
+            const T2 = T1 * Math.pow(r, gamma - 1) + Qin / ((gamma - 1) * 0.287);
+            const work = efficiency / 100 * Qin;
+            const mep = (work * 1000 * r) / (287 * T1 * (r - 1) * (gamma - 1));
+            return {
+                efficiency: Math.round(efficiency * 10) / 10,
+                T2: Math.round(T2),
+                work: Math.round(work),
+                mep: Math.round(mep / 100) * 100
+            };
+        };
+
+        const calculateRankine = (inputs) => {
+            const { Wt, Wp, Qin } = inputs;
+            if (Qin <= 0) throw new Error('Heat input must be positive');
+            const netWork = Wt - Wp;
+            const efficiency = (netWork / Qin) * 100;
+            return {
+                netWork: Math.round(netWork),
+                efficiency: Math.round(efficiency * 10) / 10,
+                power: Math.round(netWork * 10) / 10
+            };
+        };
+
+        const calculateHeatExchanger = (inputs) => {
+            const { deltaT1, deltaT2, U, A } = inputs;
+            if (deltaT1 <= deltaT2 || deltaT1 <= 0) throw new Error('ΔT1 > ΔT2 > 0');
+            const LMTD = (deltaT1 - deltaT2) / Math.log(deltaT1 / deltaT2);
+            const Q = U * A * LMTD / 1000;
+            const NTU = U * A / (1000 * Math.min(deltaT1, deltaT2));
+            return {
+                LMTD: Math.round(LMTD * 10) / 10,
+                Q: Math.round(Q * 10) / 10,
+                effectiveness: Math.round((1 - Math.exp(-NTU)) * 100 * 10) / 10,
+                NTU: Math.round(NTU * 100) / 100
+            };
+        };
+
+        const calculateRefrigeration = (inputs) => {
+            const { QL, W } = inputs;
+            if (W <= 0) throw new Error('Compressor work must be positive');
+            const COP = QL / W;
+            return {
+                COP: Math.round(COP * 100) / 100,
+                refrigerationEffect: QL,
+                compressorWork: W
+            };
+        };
+
+        const calculateCompositeWall = (inputs) => {
+            const { layers, area, T_hot, T_cold } = inputs;
+            let totalR = 0;
+            const resistances = [];
+            layers.forEach((layer, i) => {
+                if (layer.k <= 0 || layer.L <= 0) throw new Error(`Invalid layer ${i+1} properties`);
+                const R = layer.L / (layer.k * area);
+                resistances.push({ layer: i+1, R: Math.round(R * 10000) / 10000 });
+                totalR += R;
+            });
+            if (totalR === 0) throw new Error('Total thermal resistance is zero');
+            const deltaT = T_hot - T_cold;
+            const heatFlux = deltaT / totalR;
+            const totalHeatTransfer = heatFlux * area;
+            return {
+                resistances,
+                totalResistance: Math.round(totalR * 10000) / 10000,
+                heatFlux: Math.round(heatFlux),
+                totalHeatTransfer: Math.round(totalHeatTransfer)
+            };
+        };
+
+        // Components
+        const Header = () => (
+            <header className="header">
+                <h1>🔥 Advanced Thermodynamic Cycle Analyzer</h1>
+                <p>Professional Heat System Calculator - Power Plants, HVAC, Thermal Engineering</p>
+            </header>
+        );
+
+        const TabNavigation = ({ activeTab, onTabChange }) => {
+            const tabs = [
+                { id: 'otto', label: 'Otto Cycle', icon: '⚡' },
+                { id: 'rankine', label: 'Rankine Cycle', icon: '💨' },
+                { id: 'heatExchanger', label: 'Heat Exchanger', icon: '🔄' },
+                { id: 'refrigeration', label: 'Refrigeration', icon: '❄️' },
+                { id: 'compositeWall', label: 'Composite Wall', icon: '🧱' }
+            ];
+            return (
+                <div className="tabs">
+                    {tabs.map(tab => (
+                        <button
+                            key={tab.id}
+                            className={`tab ${activeTab === tab.id ? 'active' : ''}`}
+                            onClick={() => onTabChange(tab.id)}
+                        >
+                            <span className="tab-icon">{tab.icon}</span>
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+            );
+        };
+
+        const OttoCycle = ({ onCalculate, results }) => {
+            const [inputs, setInputs] = useState({ r: 8, gamma: 1.4, T1: 300, Qin: 800 });
+
+            const handleInputChange = (e) => {
+                setInputs({ ...inputs, [e.target.name]: parseFloat(e.target.value) || 0 });
+            };
+
+            return (
+                <div className="module">
+                    <h2>Otto Cycle (Gasoline Engine)</h2>
+                    <div className="input-grid">
+                        <div className="input-group">
+                            <label>Compression Ratio (r)</label>
+                            <input type="number" name="r" value={inputs.r} onChange={handleInputChange} min="1" max="20" step="0.1" />
+                        </div>
+                        <div className="input-group">
+                            <label>Gamma (γ)</label>
+                            <input type="number" name="gamma" value={inputs.gamma} onChange={handleInputChange} min="1.2" max="1.7" step="0.01" />
+                        </div>
+                        <div className="input-group">
+                            <label>T1 Initial (K)</label>
+                            <input type="number" name="T1" value={inputs.T1} onChange={handleInputChange} min="200" max="1000" />
+                        </div>
+                        <div className="input-group">
+                            <label>Heat Input Qin (kJ/kg)</label>
+                            <input type="number" name="Qin" value={inputs.Qin} onChange={handleInputChange} min="100" max="5000" />
+                        </div>
+                    </div>
+                    <button className="calculate-btn" onClick={() => onCalculate(inputs)}>Calculate</button>
+                    {results && !results.error && (
+                        <div className="results">
+                            <h3>✅ Results</h3>
+                            <div className="result-grid">
+                                <div className="result-item"><strong>Thermal Efficiency:</strong> {results.efficiency}%</div>
+                                <div className="result-item"><strong>T2:</strong> {results.T2} K</div>
+                                <div className="result-item"><strong>Work Output:</strong> {results.work} kJ/kg</div>
+                                <div className="result-item"><strong>MEP:</strong> {results.mep} kPa</div>
+                            </div>
+                            <div className="formula">η = 1 - (1/r)<sup>(γ-1)</sup></div>
+                        </div>
+                    )}
+                    {results?.error && <div className="error">❌ {results.error}</div>}
+                </div>
+            );
+        };
+
+        const RankineCycle = ({ onCalculate, results }) => {
+            const [inputs, setInputs] = useState({ Wt: 1200, Wp: 20, Qin: 3000 });
+
+            const handleInputChange = (e) => {
+                setInputs({ ...inputs, [e.target.name]: parseFloat(e.target.value) || 0 });
+            };
+
+            return (
+                <div className="module">
+                    <h2>Rankine Cycle (Steam Power Plant)</h2>
+                    <div className="input-grid">
+                        <div className="input-group">
+                            <label>Turbine Work Wt (kJ/kg)</label>
+                            <input type="number" name="Wt" value={inputs.Wt} onChange={handleInputChange} />
+                        </div>
+                        <div className="input-group">
+                            <label>Pump Work Wp (kJ/kg)</label>
+                            <input type="number" name="Wp" value={inputs.Wp} onChange={handleInputChange} />
+                        </div>
+                        <div className="input-group">
+                            <label>Heat Input Qin (kJ/kg)</label>
+                            <input type="number" name="Qin" value={inputs.Qin} onChange={handleInputChange} />
+                        </div>
+                    </div>
+                    <button className="calculate-btn" onClick={() => onCalculate(inputs)}>Calculate</button>
+                    {results && !results.error && (
+                        <div className="results">
+                            <h3>✅ Results</h3>
+                            <div className="result-grid">
+                                <div className="result-item"><strong>Net Work:</strong> {results.netWork} kJ/kg</div>
+                                <div className="result-item"><strong>Efficiency:</strong> {results.efficiency}%</div>
+                                <div className="result-item"><strong>Power Output:</strong> {results.power} kW</div>
+                            </div>
+                            <div className="formula">η = (Wt - Wp) / Qin × 100</div>
+                        </div>
+                    )}
+                    {results?.error && <div className="error">❌ {results.error}</div>}
+                </div>
+            );
+        };
+
+        const HeatExchanger = ({ onCalculate, results }) => {
+            const [inputs, setInputs] = useState({ deltaT1: 80, deltaT2: 40, U: 500, A: 10 });
+
+            const handleInputChange = (e) => {
+                setInputs({ ...inputs, [e.target.name]: parseFloat(e.target.value) || 0 });
+            };
+
+            return (
+                <div className="module">
+                    <h2>Counter-Flow Heat Exchanger</h2>
+                    <div className="input-grid">
+                        <div className="input-group">
+                            <label>ΔT1 (°C)</label>
+                            <input type="number" name="deltaT1" value={inputs.deltaT1} onChange={handleInputChange} />
+                        </div>
+                        <div className="input-group">
+                            <label>ΔT2 (°C)</label>
+                            <input type="number" name="deltaT2" value={inputs.deltaT2} onChange={handleInputChange} />
+                        </div>
+                        <div className="input-group">
+                            <label>U (W/m²K)</label>
+                            <input type="number" name="U" value={inputs.U} onChange={handleInputChange} />
+                        </div>
+                        <div className="input-group">
+                            <label>Area A (m²)</label>
+                            <input type="number" name="A" value={inputs.A} onChange={handleInputChange} />
+                        </div>
+                    </div>
+                    <button className="calculate-btn" onClick={() => onCalculate(inputs)}>Calculate</button>
+                    {results && !results.error && (
+                        <div className="results">
+                            <h3>✅ Results</h3>
+                            <div className="result-grid">
+                                <div className="result-item"><strong>LMTD:</strong> {results.LMTD} °C</div>
+                                <div className="result-item"><strong>Heat Transfer Q:</strong> {results.Q} kW</div>
+                                <div className="result-item"><strong>Effectiveness:</strong> {results.effectiveness}%</div>
+                                <div className="result-item"><strong>NTU:</strong> {results.NTU}</div>
+                            </div>
+                            <div className="formula">LMTD = (ΔT₁ - ΔT₂) / ln(ΔT₁/ΔT₂)</div>
+                        </div>
+                    )}
+                    {results?.error && <div className="error">❌ {results.error}</div>}
+                </div>
+            );
+        };
+
+        const Refrigeration = ({ onCalculate, results }) => {
+            const [inputs, setInputs] = useState({ QL: 150, W: 50 });
+
+            const handleInputChange = (e) => {
+                setInputs({ ...inputs, [e.target.name]: parseFloat(e.target.value) || 0 });
+            };
+
+            return (
+                <div className="module">
+                    <h2>Vapor Compression Refrigeration</h2>
+                    <div className="input-grid">
+                        <div className="input-group">
+                            <label>Refrigeration Effect QL (kJ/kg)</label>
+                            <input type="number" name="QL" value={inputs.QL} onChange={handleInputChange} />
+                        </div>
+                        <div className="input-group">
+                            <label>Compressor Work W (kJ/kg)</label>
+                            <input type="number" name="W" value={inputs.W} onChange={handleInputChange} />
+                        </div>
+                    </div>
+                    <button className="calculate-btn" onClick={() => onCalculate(inputs)}>Calculate</button>
+                    {results && !results.error && (
+                        <div className="results">
+                            <h3>✅ Results</h3>
+                            <div className="result-grid">
+                                <div className="result-item"><strong>COP:</strong> {results.COP}</div>
+                                <div className="result-item"><strong>Ref. Effect:</strong> {results.refrigerationEffect} kJ/kg</div>
+                                <div className="result-item"><strong>Comp. Work:</strong> {results.compressorWork} kJ/kg</div>
+                            </div>
+                            <div className="formula">COP = QL / W</div>
+                        </div>
+                    )}
+                    {results?.error && <div className="error">❌ {results.error}</div>}
+                </div>
+            );
+        };
+
+        const CompositeWall = ({ onCalculate, results }) => {
+            const [inputs, setInputs] = useState({ 
+                layers: [
+                    { k: 0.8, L: 0.1 },
+                    { k: 0.2, L: 0.05 },
+                    { k: 1.5, L: 0.08 }
+                ],
+                area: 5,
+                T_hot: 200,
+                T_cold: 50
+            });
+
+            const updateLayer = (index, field, value) => {
+                const newLayers = [...inputs.layers];
+                newLayers[index][field] = parseFloat(value) || 0;
+                setInputs({ ...inputs, layers: newLayers });
+            };
+
+            const addLayer = () => {
+                const newLayers = [...inputs.layers, { k: 1, L: 0.1 }];
+                setInputs({ ...inputs, layers: newLayers });
+            };
+
+            return (
+                <div className="module">
+                    <h2>Composite Wall Heat Conduction</h2>
+                    <div className="input-group" style={{gridColumn: '1 / -1', marginBottom: '1rem'}}>
+                        <label>Area (m²)</label>
+                        <input type="number" value={inputs.area} onChange={(e) => setInputs({...inputs, area: parseFloat(e.target.value)||0})} />
+                    </div>
+                    <div className="input-group" style={{gridColumn: '1 / -1', marginBottom: '1rem'}}>
+                        <label>T_hot (°C)</label>
+                        <input type="number" value={inputs.T_hot} onChange={(e) => setInputs({...inputs, T_hot: parseFloat(e.target.value)||0})} />
+                    </div>
+                    <div className="input-group" style={{gridColumn: '1 / -1', marginBottom: '2rem'}}>
+                        <label>T_cold (°C)</label>
+                        <input type="number" value={inputs.T_cold} onChange={(e) => setInputs({...inputs, T_cold: parseFloat(e.target.value)||0})} />
+                    </div>
+                    
+                    <h4 style={{marginBottom: '1rem', color: '#4a5568'}}>Layers (k: W/mK, L: m)</h4>
+                    {inputs.layers.map((layer, index) => (
+                        <div key={index} className="layer-inputs" style={{display: 'grid', gridTemplateColumns: '1fr 1fr 100px', gap: '1rem', alignItems: 'end'}}>
+                            <div className="input-group">
+                                <label>Layer {index+1} - k (W/mK)</label>
+                                <input type="number" value={layer.k} onChange={(e) => updateLayer(index, 'k', e.target.value)} step="0.01" />
+                            </div>
+                            <div className="input-group">
+                                <label>Thickness L (m)</label>
+                                <input type="number" value={layer.L} onChange={(e) => updateLayer(index, 'L', e.target.value)} step="0.01" />
+                            </div>
+                            {index > 0 && (
+                                <button onClick={() => {
+                                    const newLayers = inputs.layers.filter((_, i) => i !== index);
+                                    setInputs({ ...inputs, layers: newLayers });
+                                }} style={{background: '#ef4444', color: 'white', border: 'none', padding: '0.5rem 1rem', borderRadius: '6px', cursor: 'pointer'}}>
+                                    Remove
+                                </button>
+                            )}
+                        </div>
+                    ))}
+                    <button onClick={addLayer} style={{background: '#10b981', color: 'white', border: 'none', padding: '0.5rem 1rem', borderRadius: '6px', cursor: 'pointer', marginBottom: '2rem'}}>
+                        + Add Layer
+                    </button>
+                    
+                    <button className="calculate-btn" onClick={() => onCalculate(inputs)}>Calculate</button>
+                    {results && !results.error && (
+                        <div className="results">
+                            <h3>✅ Results</h3>
+                            <div className="result-grid">
+                                <div className="result-item"><strong>Total Heat Transfer:</strong> {results.totalHeatTransfer} W</div>
+                                <div className="result-item"><strong>Heat Flux:</strong> {results.heatFlux} W/m²</div>
+                                <div className="result-item"><strong>Total R:</strong> {results.totalResistance} m²K/W</div>
+                            </div>
+                            {results.resistances.map(r => (
+                                <div key={r.layer} className="result-item">
+                                    <strong>R{ r.layer }:</strong> {r.R} m²K/W
+                                </div>
+                            ))}
+                            <div className="formula">Q = (T_hot - T_cold) / ΣR</div>
+                        </div>
+                    )}
+                    {results?.error && <div className="error">❌ {results.error}</div>}
+                </div>
+            );
+        };
+
+        // Main App
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('otto');
+            const [results, setResults] = useState({});
+
+            const modules = {
+                otto: { component: OttoCycle, calc: calculateOtto },
+                rankine: { component: RankineCycle, calc: calculateRankine },
+                heatExchanger: { component: HeatExchanger, calc: calculateHeatExchanger },
+                refrigeration: { component: Refrigeration, calc: calculateRefrigeration },
+                compositeWall: { component: CompositeWall, calc: calculateCompositeWall }
+            };
+
+            const handleCalculate = useCallback((inputs) => {
+                try {
+                    const result = modules[activeTab].calc(inputs);
+                    setResults(prev => ({ ...prev, [activeTab]: result }));
+                } catch (error) {
+                    setResults(prev => ({ ...prev, [activeTab]: { error: error.message } }));
+                }
+            }, [activeTab]);
+
+            const CurrentModule = modules[activeTab].component;
+
+            return (
+                <div className="app">
+                    <div className="container">
+                        <Header />
+                        <TabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
+                        <div className="module-container">
+                            <CurrentModule onCalculate={handleCalculate} results={results[activeTab]} />
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Render
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
